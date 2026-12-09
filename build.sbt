@@ -2,6 +2,8 @@ ThisBuild / scalaVersion := "2.13.16"
 ThisBuild / organization := "dev.kirdin"
 ThisBuild / version := "0.1.0"
 
+val catsEffectVersion = "3.5.7"
+val scalaTestVersion = "3.2.19"
 val scalaCheckVersion = "1.18.0"
 val munitVersion = "1.0.4"
 val munitScalaCheckVersion = "1.0.0"
@@ -18,6 +20,8 @@ lazy val root = (project in file("."))
       "-language:higherKinds"
     ),
     libraryDependencies ++= Seq(
+      "org.typelevel" %% "cats-effect" % catsEffectVersion,
+      "org.scalatest" %% "scalatest" % scalaTestVersion % Test,
       "org.scalacheck" %% "scalacheck" % scalaCheckVersion % Test,
       "org.scalameta" %% "munit" % munitVersion % Test,
       "org.scalameta" %% "munit-scalacheck" % munitScalaCheckVersion % Test,

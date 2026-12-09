@@ -1,0 +1,9 @@
+target/
+.bsp/
+.idea/
+.bloop/
+.metals/
+project/project/
+project/target/
+*.class
+__pycache__/

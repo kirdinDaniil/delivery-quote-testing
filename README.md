@@ -218,7 +218,9 @@ python3 tools/mutations/mutate_unit.py M01 M14    # отдельные мута�
 | aff934f | PR 2 | Green: сборка и запуск сервиса |
 | этот коммит | PR 2 | Docs: README и скрипты проверки тестов мутациями |
 
-ЗАПОЛНИТЬ после публикации: ссылка на PR 1, ссылка на PR 2.
+https://github.com/kirdinDaniil/delivery-quote-testing/pull/1
+
+https://github.com/kirdinDaniil/delivery-quote-testing/pull/2
 
 ## Структура проекта
 

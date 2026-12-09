@@ -7,10 +7,10 @@ import org.http4s.client.Client
 import org.http4s.ember.client.EmberClientBuilder
 import org.http4s.headers.`Content-Type`
 import org.http4s.implicits._
-import org.http4s.{HttpApp, MediaType, Method, Request, Response, Status, Uri}
+import org.http4s.{Headers, HttpApp, MediaType, Method, Request, Response, Status, Uri}
 
-/** Ответ сервиса в том виде, в каком его видит клиент: статус и тело. */
-final case class Reply(status: Status, body: String) {
+/** Ответ сервиса в том виде, в каком его видит клиент: статус, заголовки и тело. */
+final case class Reply(status: Status, body: String, headers: Headers = Headers.empty) {
   /** Тело как JSON. Если клиенту пришло не JSON, проверка падает здесь. */
   def json: Json =
     parse(body).fold(failure => throw new AssertionError(s"Тело ответа не JSON: $body", failure), identity)
@@ -19,7 +19,7 @@ final case class Reply(status: Status, body: String) {
 object Reply {
   /** Читает ответ с любым статусом: статус и тело проверяются в самом тесте. */
   def of(response: Response[IO]): IO[Reply] =
-    response.as[String].map(Reply(response.status, _))
+    response.as[String].map(body => Reply(response.status, body, response.headers))
 }
 
 /** Клиентские вызовы к публичному API. Тела запросов задаются текстом, чтобы тест не зависел от кодировщика сервиса. */
@@ -29,10 +29,15 @@ object Http {
 
   def latestPath(orderId: String): Uri = quotesPath / orderId
 
+  /** Путь документации API: Swagger UI и документ OpenAPI лежат под ним. */
+  val docsPath: Uri = uri"/docs"
+
   /** Тот же путь по адресу настоящего сервера. */
   def quotes(service: Uri): Uri = service.resolve(quotesPath)
 
   def latest(service: Uri, orderId: String): Uri = service.resolve(latestPath(orderId))
+
+  def docs(service: Uri): Uri = service.resolve(docsPath)
 
   /** Клиент, который передаёт запросы прямо в приложение, без сокета. */
   def clientOf(app: HttpApp[IO]): Client[IO] =

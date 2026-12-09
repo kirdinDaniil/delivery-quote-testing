@@ -6,6 +6,7 @@ val catsEffectVersion = "3.5.7"
 val http4sVersion = "0.23.30"
 val tapirVersion = "1.11.13"
 val circeVersion = "0.14.10"
+val circeYamlVersion = "0.15.1"
 val scalaTestVersion = "3.2.19"
 val scalaCheckVersion = "1.18.0"
 val munitVersion = "1.0.4"
@@ -32,6 +33,7 @@ lazy val root = (project in file("."))
       "ch.qos.logback" % "logback-classic" % logbackVersion,
       "org.scalatest" %% "scalatest" % scalaTestVersion % Test,
       "org.scalacheck" %% "scalacheck" % scalaCheckVersion % Test,
+      "io.circe" %% "circe-yaml" % circeYamlVersion % Test,
       "org.scalameta" %% "munit" % munitVersion % Test,
       "org.scalameta" %% "munit-scalacheck" % munitScalaCheckVersion % Test,
     ),

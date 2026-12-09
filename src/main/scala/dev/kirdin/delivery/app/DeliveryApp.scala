@@ -1,9 +1,18 @@
 package dev.kirdin.delivery.app
 
 import cats.effect.{IO, Resource}
+import com.comcast.ip4s._
+import dev.kirdin.delivery.algebra.DeliveryQuotes
+import dev.kirdin.delivery.api.DeliveryHttp
+import dev.kirdin.delivery.geo.HttpGeoClient
+import dev.kirdin.delivery.service.LiveDeliveryQuotes
+import dev.kirdin.delivery.store.DoobieQuoteStore
 import doobie.Transactor
 import doobie.util.log.LogHandler
 import org.flywaydb.core.Flyway
+import org.http4s.client.Client
+import org.http4s.ember.client.EmberClientBuilder
+import org.http4s.ember.server.EmberServerBuilder
 import org.http4s.server.Server
 import org.http4s.Uri
 
@@ -50,5 +59,26 @@ object DeliveryApp {
       logHandler = None: Option[LogHandler[IO]]
     )
 
-  def serve(config: AppConfig): Resource[IO, Server] = ???
+  def quotes(config: AppConfig, client: Client[IO], xa: Transactor[IO]): DeliveryQuotes[IO] =
+    LiveDeliveryQuotes[IO](
+      HttpGeoClient[IO](client, config.geoBaseUri, config.geoTimeout),
+      DoobieQuoteStore[IO](xa)
+    )
+
+  def serve(config: AppConfig): Resource[IO, Server] =
+    for {
+      _ <- Resource.eval(migrate(config))
+      xa = transactor(config)
+      client <- EmberClientBuilder.default[IO].build
+      http <- server(config.port, quotes(config, client, xa))
+    } yield http
+
+  def server(port: Int, quotes: DeliveryQuotes[IO]): Resource[IO, Server] =
+    EmberServerBuilder
+      .default[IO]
+      .withHost(host"0.0.0.0")
+      .withPort(Port.fromInt(port).getOrElse(port"8080"))
+      .withHttpApp(DeliveryHttp.routes[IO](quotes).orNotFound)
+      .withShutdownTimeout(2.seconds)
+      .build
 }

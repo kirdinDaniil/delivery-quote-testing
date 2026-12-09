@@ -3,10 +3,14 @@ ThisBuild / organization := "dev.kirdin"
 ThisBuild / version := "0.1.0"
 
 val catsEffectVersion = "3.5.7"
+val http4sVersion = "0.23.30"
+val tapirVersion = "1.11.13"
+val circeVersion = "0.14.10"
 val scalaTestVersion = "3.2.19"
 val scalaCheckVersion = "1.18.0"
 val munitVersion = "1.0.4"
 val munitScalaCheckVersion = "1.0.0"
+val logbackVersion = "1.5.16"
 
 lazy val root = (project in file("."))
   .settings(
@@ -21,6 +25,11 @@ lazy val root = (project in file("."))
     ),
     libraryDependencies ++= Seq(
       "org.typelevel" %% "cats-effect" % catsEffectVersion,
+      "org.http4s" %% "http4s-ember-client" % http4sVersion,
+      "com.softwaremill.sttp.tapir" %% "tapir-http4s-server" % tapirVersion,
+      "com.softwaremill.sttp.tapir" %% "tapir-json-circe" % tapirVersion,
+      "io.circe" %% "circe-generic" % circeVersion,
+      "ch.qos.logback" % "logback-classic" % logbackVersion,
       "org.scalatest" %% "scalatest" % scalaTestVersion % Test,
       "org.scalacheck" %% "scalacheck" % scalaCheckVersion % Test,
       "org.scalameta" %% "munit" % munitVersion % Test,

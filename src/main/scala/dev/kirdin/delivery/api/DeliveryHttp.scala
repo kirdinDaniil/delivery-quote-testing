@@ -20,6 +20,9 @@ object DeliveryHttp {
   private val instantFormat = DateTimeFormatter.ISO_INSTANT
 
   def routes[F[_]: Async](quotes: DeliveryQuotes[F]): HttpRoutes[F] =
+    operations(quotes) <+> ApiDocs.routes[F]
+
+  private def operations[F[_]: Async](quotes: DeliveryQuotes[F]): HttpRoutes[F] =
     Http4sServerInterpreter[F](options).toRoutes(
       List(
         Endpoints.calculate.serverLogic[F](calculate(quotes)),

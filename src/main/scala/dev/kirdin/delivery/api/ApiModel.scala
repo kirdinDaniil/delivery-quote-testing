@@ -2,17 +2,21 @@ package dev.kirdin.delivery.api
 
 import io.circe.{Decoder, Encoder}
 import io.circe.generic.semiauto._
+import sttp.tapir.Schema
 
 final case class ItemDto(sku: String, price: BigDecimal, weightKg: BigDecimal, category: String)
 object ItemDto {
   implicit val encoder: Encoder[ItemDto] = deriveEncoder
   implicit val decoder: Decoder[ItemDto] = deriveDecoder
+  implicit val schema: Schema[ItemDto] = Schema.derived[ItemDto]
 }
 
 final case class QuoteRequestDto(orderId: String, address: String, items: List[ItemDto])
 object QuoteRequestDto {
   implicit val encoder: Encoder[QuoteRequestDto] = deriveEncoder
   implicit val decoder: Decoder[QuoteRequestDto] = deriveDecoder
+  implicit val schema: Schema[QuoteRequestDto] =
+    Schema.derived[QuoteRequestDto].modify(_.items)(_.copy(isOptional = false))
 }
 
 final case class OfferDto(orderId: String, zone: String, weightKg: BigDecimal, cost: BigDecimal)

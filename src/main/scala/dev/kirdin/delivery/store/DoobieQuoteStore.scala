@@ -17,20 +17,10 @@ object DoobieQuoteStore {
         Statements.insert(rowOf(normalize(quote))).transact(xa).void
 
       def findLatest(orderId: OrderId): F[Option[StoredQuote]] =
-        sql"""
-          SELECT order_id, address, zone, weight_kg, order_amount, cost, reason, created_at
-          FROM delivery_quote
-          WHERE order_id = ${orderId.value}
-          ORDER BY id DESC LIMIT 1
-        """.query[QuoteRow].option.transact(xa).map(_.map(toDomain))
+        Statements.latest(orderId.value).transact(xa).map(_.map(toDomain))
 
       def findAll(orderId: OrderId): F[List[StoredQuote]] =
-        sql"""
-          SELECT order_id, address, zone, weight_kg, order_amount, cost, reason, created_at
-          FROM delivery_quote
-          WHERE order_id = ${orderId.value}
-          ORDER BY id ASC
-        """.query[QuoteRow].to[List].transact(xa).map(_.map(toDomain))
+        Statements.all(orderId.value).transact(xa).map(_.map(toDomain))
     }
 
   final case class QuoteRow(
@@ -100,5 +90,17 @@ object DoobieQuoteStore {
         )
       """.update.run
 
+    def latest(orderId: String): ConnectionIO[Option[QuoteRow]] =
+      select(orderId, "ORDER BY id DESC LIMIT 1").option
+
+    def all(orderId: String): ConnectionIO[List[QuoteRow]] =
+      select(orderId, "ORDER BY id ASC").to[List]
+
+    private def select(orderId: String, tail: String): Query0[QuoteRow] =
+      (fr"""
+        SELECT order_id, address, zone, weight_kg, order_amount, cost, reason, created_at
+        FROM delivery_quote
+        WHERE order_id = $orderId
+      """ ++ Fragment.const(tail)).query[QuoteRow]
   }
 }

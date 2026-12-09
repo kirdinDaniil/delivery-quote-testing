@@ -1,9 +1,10 @@
 package dev.kirdin.delivery.app
 
-import cats.effect.IO
+import cats.effect.{IO, Resource}
 import doobie.Transactor
 import doobie.util.log.LogHandler
 import org.flywaydb.core.Flyway
+import org.http4s.server.Server
 import org.http4s.Uri
 
 import scala.concurrent.duration._
@@ -48,4 +49,6 @@ object DeliveryApp {
       password = config.jdbcPassword,
       logHandler = None: Option[LogHandler[IO]]
     )
+
+  def serve(config: AppConfig): Resource[IO, Server] = ???
 }

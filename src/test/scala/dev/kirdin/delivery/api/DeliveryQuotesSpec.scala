@@ -1,24 +1,19 @@
 package dev.kirdin.delivery.api
 
-import cats.Monad
-import cats.Semigroup
-import cats.effect.{IO, Ref}
+import cats.effect.IO
 import cats.effect.kernel.Clock
-import cats.syntax.all._
-import dev.kirdin.delivery.algebra.{DeliveryQuotes, GeoClient, QuoteStore}
+import dev.kirdin.delivery.algebra.{DeliveryQuotes, QuoteStore}
 import dev.kirdin.delivery.domain._
 import dev.kirdin.delivery.geo.{GeoContractBroken, GeoTimedOut, GeoUnreachable}
 import dev.kirdin.delivery.service.LiveDeliveryQuotes
 import dev.kirdin.delivery.store.InMemoryQuoteStore
-import dev.kirdin.delivery.support.{IOTests, Samples}
+import dev.kirdin.delivery.support.{FixedClock, IOTests, RecordingGeoClient, Samples, UnavailableStore}
 import org.scalatest.{Assertion, EitherValues, OptionValues}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.prop.TableDrivenPropertyChecks
 import org.scalatest.wordspec.AnyWordSpec
 
 import java.net.ConnectException
-import java.time.Instant
-import scala.concurrent.duration._
 
 /** Свежий сервис для одного теста: операция расчёта с заглушкой Geo и её хранилищем. */
 private[api] final case class Service(quotes: DeliveryQuotes[IO], geo: RecordingGeoClient, store: QuoteStore[IO])
@@ -193,57 +188,4 @@ class DeliveryQuotesSpec
 
   private def storedRefusal(reason: RefusalReason): StoredQuote =
     StoredQuote(OrderId(Samples.orderId), Address(Samples.address), None, 4, 1000, None, Some(reason), Samples.now)
-}
-
-/** Часы, которые всегда показывают один момент: результат не зависит от времени запуска теста. */
-private object FixedClock {
-  def apply[F[_]: Monad](instant: Instant): Clock[F] = {
-    val sinceEpoch = instant.toEpochMilli.millis
-
-    new Clock[F] {
-      val applicative = Monad[F]
-      val monad = Monad[F]
-      val semigroup = Semigroup.instance[F[FiniteDuration]]((left, right) => (left, right).mapN(_ + _))
-      val realTime = sinceEpoch.pure[F]
-      val monotonic = sinceEpoch.pure[F]
-    }
-  }
-}
-
-/** Заглушка Geo Service на уровне алгебры: отвечает по сценарию и запоминает, о каких адресах спрашивали. */
-private final class RecordingGeoClient(answer: Address => IO[DeliveryZone]) extends GeoClient[IO] {
-  private val asked = Ref.unsafe[IO, List[Address]](Nil)
-
-  def classify(address: Address): IO[DeliveryZone] =
-    asked.update(_ :+ address) >> answer(address)
-
-  def addresses: IO[List[Address]] = asked.get
-}
-
-private object RecordingGeoClient {
-  def always(zone: DeliveryZone): RecordingGeoClient =
-    new RecordingGeoClient(_ => IO.pure(zone))
-
-  def failing(failure: Throwable): RecordingGeoClient =
-    new RecordingGeoClient(_ => IO.raiseError(failure))
-
-  /** Ответ по адресу. Адрес, для которого сценарий не задан, считается ошибкой теста. */
-  def byAddress(zones: (String, DeliveryZone)*): RecordingGeoClient = {
-    val scripted = zones.toMap
-
-    new RecordingGeoClient(address =>
-      scripted
-        .get(address.value)
-        .liftTo[IO](new IllegalStateException(s"В сценарии нет адреса: ${address.value}"))
-    )
-  }
-}
-
-/** Хранилище, которое недоступно. Проверяет, что сервис не выдаёт предложение, не сохранив его. */
-private object UnavailableStore extends QuoteStore[IO] {
-  private val failure = new IllegalStateException("Хранилище недоступно")
-
-  def save(quote: StoredQuote): IO[Unit] = IO.raiseError(failure)
-  def findLatest(orderId: OrderId): IO[Option[StoredQuote]] = IO.raiseError(failure)
-  def findAll(orderId: OrderId): IO[List[StoredQuote]] = IO.raiseError(failure)
 }
